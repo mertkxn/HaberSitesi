@@ -34,6 +34,7 @@ public static class StaticSiteGenerator
         var categories = context.Categories.AsNoTracking().OrderBy(c => c.Id).ToList();
         var newsList = context.News
             .Include(n => n.Category)
+            .Include(n => n.Comments)
             .AsNoTracking()
             .OrderByDescending(n => n.CreatedAt)
             .ToList();
@@ -410,6 +411,55 @@ public static class StaticSiteGenerator
 {{content}}
             </div>
         </article>
+
+        <section id="comments" class="mt-4">
+            <div class="card card-theme shadow-sm rounded-3 p-4 p-md-5">
+                <h2 class="h4 fw-bold theme-heading mb-4">
+                    <i class="far fa-comments me-2 text-danger"></i>Yorumlar ({{news.Comments.Count}})
+                </h2>
+""");
+
+        var comments = news.Comments.OrderByDescending(c => c.CreatedAt).ToList();
+        if (comments.Count > 0)
+        {
+            sb.Append("""
+                <div class="d-flex flex-column gap-3">
+""");
+            foreach (var comment in comments)
+            {
+                var commentAuthor = HtmlEncoder.Default.Encode(comment.AuthorName);
+                var commentDate = comment.CreatedAt.ToLocalTime().ToString("dd MMMM yyyy HH:mm");
+                var commentContent = HtmlEncoder.Default.Encode(comment.Content);
+                sb.Append($$"""
+                    <div class="comment-item rounded-3 p-3">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <span class="fw-semibold theme-heading">
+                                <i class="fas fa-user-secret me-1 text-danger"></i>{{commentAuthor}}
+                            </span>
+                            <span class="text-muted-custom small">
+                                <i class="far fa-clock me-1"></i>{{commentDate}}
+                            </span>
+                        </div>
+                        <p class="mb-0" style="white-space: pre-line; word-break: break-word;">{{commentContent}}</p>
+                    </div>
+""");
+            }
+            sb.Append("""
+                </div>
+""");
+        }
+        else
+        {
+            sb.Append("""
+                <p class="text-muted-custom text-center py-3 mb-0">
+                    <i class="far fa-comment-dots me-1"></i> Henüz yorum yapılmamış.
+                </p>
+""");
+        }
+
+        sb.Append("""
+            </div>
+        </section>
     </div>
 </div>
 """);

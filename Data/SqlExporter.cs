@@ -35,8 +35,18 @@ public static class SqlExporter
         sb.AppendLine("    FOREIGN KEY (KategoriId) REFERENCES Kategoriler(Id) ON DELETE RESTRICT");
         sb.AppendLine(");");
         sb.AppendLine();
+        sb.AppendLine("-- 3. YORUMLAR TABLOSU");
+        sb.AppendLine("CREATE TABLE IF NOT EXISTS Yorumlar (");
+        sb.AppendLine("    Id INTEGER PRIMARY KEY AUTOINCREMENT,");
+        sb.AppendLine("    HaberId INTEGER NOT NULL,");
+        sb.AppendLine("    YazarAdi VARCHAR(60) NOT NULL,");
+        sb.AppendLine("    Icerik TEXT NOT NULL,");
+        sb.AppendLine("    OlusturulmaTarihi DATETIME NOT NULL,");
+        sb.AppendLine("    FOREIGN KEY (HaberId) REFERENCES Haberler(Id) ON DELETE CASCADE");
+        sb.AppendLine(");");
+        sb.AppendLine();
         sb.AppendLine("-- =============================================");
-        sb.AppendLine("-- VERILER (KATEGORILER VE HABERLER)");
+        sb.AppendLine("-- VERILER (KATEGORILER, HABERLER VE YORUMLAR)");
         sb.AppendLine("-- =============================================");
         sb.AppendLine();
 
@@ -60,6 +70,18 @@ public static class SqlExporter
             var date = news.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss");
 
             sb.AppendLine($"INSERT INTO Haberler (Id, KategoriId, Baslik, Icerik, ResimUrl, Yazar, OlusturulmaTarihi) VALUES ({news.Id}, {news.CategoryId}, '{title}', '{content}', '{img}', '{author}', '{date}');");
+        }
+
+        sb.AppendLine();
+
+        var comments = context.Comments.OrderBy(c => c.Id).ToList();
+        foreach (var comment in comments)
+        {
+            var authorName = (comment.AuthorName ?? "Anonim").Replace("'", "''");
+            var content = (comment.Content ?? "").Replace("'", "''");
+            var date = comment.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss");
+
+            sb.AppendLine($"INSERT INTO Yorumlar (Id, HaberId, YazarAdi, Icerik, OlusturulmaTarihi) VALUES ({comment.Id}, {comment.NewsId}, '{authorName}', '{content}', '{date}');");
         }
 
         File.WriteAllText(filePath, sb.ToString(), Encoding.UTF8);

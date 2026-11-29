@@ -247,3 +247,8 @@ body {
     border-top: 3px solid var(--border-color) !important;
     opacity: 0.8;
 }
+
+.comment-item {
+    background-color: var(--card-footer-bg);
+    border: 1px solid var(--border-color);
+}

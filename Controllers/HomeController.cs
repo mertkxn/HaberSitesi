@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using SonGun.Data;
 using SonGun.Models;
@@ -78,7 +79,82 @@ public class HomeController : Controller
             return NotFound();
         }
 
-        return View(news);
+        var comments = await _context.Comments
+            .AsNoTracking()
+            .Where(c => c.NewsId == id)
+            .OrderByDescending(c => c.CreatedAt)
+            .ToListAsync();
+
+        var viewModel = new NewsDetailsViewModel
+        {
+            News = news,
+            Comments = comments,
+            NewComment = new CommentCreateViewModel { NewsId = news.Id }
+        };
+
+        return View(viewModel);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("comment-limiter")]
+    public async Task<IActionResult> AddComment([Bind(Prefix = "NewComment")] CommentCreateViewModel model)
+    {
+        var news = await _context.News
+            .Include(m => m.Category)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(n => n.Id == model.NewsId);
+
+        // Returns 404 Not Found if target news article does not exist
+        if (news == null)
+        {
+            return NotFound();
+        }
+
+        var trimmedContent = (model.Content ?? string.Empty).Trim();
+        // Enforces minimum length after trimming whitespace-only submissions
+        if (trimmedContent.Length < 2)
+        {
+            ModelState.AddModelError("NewComment.Content", "Yorum 2 ile 1000 karakter arasında olmalıdır.");
+        }
+
+        // Reloads article and existing comments when validation fails so Details view renders intact
+        if (!ModelState.IsValid)
+        {
+            var comments = await _context.Comments
+                .AsNoTracking()
+                .Where(c => c.NewsId == model.NewsId)
+                .OrderByDescending(c => c.CreatedAt)
+                .ToListAsync();
+
+            var viewModel = new NewsDetailsViewModel
+            {
+                News = news,
+                Comments = comments,
+                NewComment = model
+            };
+
+            return View("Details", viewModel);
+        }
+
+        var authorName = string.IsNullOrWhiteSpace(model.AuthorName)
+            ? "Anonim"
+            : model.AuthorName.Trim();
+
+        var comment = new Comment
+        {
+            NewsId = model.NewsId,
+            AuthorName = authorName,
+            Content = trimmedContent,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _context.Comments.Add(comment);
+        await _context.SaveChangesAsync();
+        SqlExporter.ExportToSql(_context, "database.sql");
+
+        TempData["CommentSuccess"] = "Yorumunuz başarıyla eklendi.";
+        return RedirectToAction(nameof(Details), new { id = model.NewsId }, "comments");
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

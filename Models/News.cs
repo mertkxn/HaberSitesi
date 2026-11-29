@@ -29,4 +29,6 @@ public class News
 
     [Display(Name = "Yayın Tarihi")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public ICollection<Comment> Comments { get; set; } = new List<Comment>();
 }

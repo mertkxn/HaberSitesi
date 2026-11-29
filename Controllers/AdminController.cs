@@ -155,6 +155,25 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Roles = "Admin")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteComment(int id, int newsId)
+    {
+        var comment = await _context.Comments.FindAsync(id);
+        var redirectNewsId = comment?.NewsId ?? newsId;
+
+        // Removes comment permanently and refreshes SQL backup dump when entity exists
+        if (comment != null)
+        {
+            _context.Comments.Remove(comment);
+            await _context.SaveChangesAsync();
+            SqlExporter.ExportToSql(_context, "database.sql");
+        }
+
+        return RedirectToAction("Details", "Home", new { id = redirectNewsId }, "comments");
+    }
+
     // Prepares category SelectList items for news creation and edit dropdowns
     private async Task<IEnumerable<SelectListItem>> GetCategorySelectListAsync()
     {

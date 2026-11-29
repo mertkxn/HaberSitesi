@@ -1,7 +1,7 @@
-@model SonGun.Models.News
+@model SonGun.Models.ViewModels.NewsDetailsViewModel
 
 @{
-    ViewData["Title"] = Model.Title;
+    ViewData["Title"] = Model.News.Title;
 }
 
 <div class="row justify-content-center">
@@ -13,37 +13,116 @@
         <article class="card card-theme shadow-sm rounded-3 overflow-hidden p-4 p-md-5">
             <div class="mb-3">
                 <span class="badge bg-danger rounded-pill px-3 py-2 fs-6">
-                    <i class="fas fa-tag me-1"></i>@(Model.Category?.Name ?? "Ölüm Sebebi Belirtilmemiş")
+                    <i class="fas fa-tag me-1"></i>@(Model.News.Category?.Name ?? "Ölüm Sebebi Belirtilmemiş")
                 </span>
             </div>
 
-            <h1 class="display-6 fw-bold theme-heading mb-3">@Model.Title</h1>
+            <h1 class="display-6 fw-bold theme-heading mb-3">@Model.News.Title</h1>
 
             <div class="d-flex flex-wrap align-items-center gap-3 text-muted-custom mb-4 pb-3 border-bottom" style="border-color: var(--border-color) !important;">
                 <span>
-                    <i class="fas fa-skull me-1 text-danger"></i> Yazar: <strong>@Model.Author</strong>
+                    <i class="fas fa-skull me-1 text-danger"></i> Yazar: <strong>@Model.News.Author</strong>
                 </span>
                 <span>•</span>
                 <span>
-                    <i class="far fa-clock me-1"></i> @Model.CreatedAt.ToLocalTime().ToString("dd MMMM yyyy HH:mm")
+                    <i class="far fa-clock me-1"></i> @Model.News.CreatedAt.ToLocalTime().ToString("dd MMMM yyyy HH:mm")
                 </span>
             </div>
 
             @* Displays article hero image container when image path is present on entity *@
-            @if (!string.IsNullOrEmpty(Model.ImageUrl))
+            @if (!string.IsNullOrEmpty(Model.News.ImageUrl))
             {
                 <div class="mb-4 text-center rounded-3 overflow-hidden shadow-sm" style="background-color: #121212;">
-                    <img src="@Model.ImageUrl" 
+                    <img src="@Model.News.ImageUrl" 
                          class="img-fluid rounded-3" 
                          style="max-height: 540px; width: auto; object-fit: contain; margin: 0 auto; display: block;" 
-                         alt="@Model.Title" 
+                         alt="@Model.News.Title" 
                          onerror="this.src='/images/logo.png'" />
                 </div>
             }
 
             <div class="lead" style="white-space: pre-line; line-height: 1.8;">
-                @Model.Content
+                @Model.News.Content
             </div>
         </article>
+
+        <section id="comments" class="mt-4">
+            <div class="card card-theme shadow-sm rounded-3 p-4 p-md-5">
+                <h2 class="h4 fw-bold theme-heading mb-4">
+                    <i class="far fa-comments me-2 text-danger"></i>Yorumlar (@Model.Comments.Count)
+                </h2>
+
+                @if (TempData["CommentSuccess"] is string successMessage)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="fas fa-check-circle me-1"></i> @successMessage
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                    </div>
+                }
+
+                <form asp-controller="Home" asp-action="AddComment" method="post" class="mb-4 pb-4 border-bottom" style="border-color: var(--border-color) !important;">
+                    <input type="hidden" asp-for="NewComment.NewsId" />
+
+                    <div class="mb-3">
+                        <label asp-for="NewComment.AuthorName" class="form-label fw-semibold"></label>
+                        <input asp-for="NewComment.AuthorName" class="form-control input-theme" placeholder="Anonim (boş bırakabilirsiniz)" maxlength="60" />
+                        <span asp-validation-for="NewComment.AuthorName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="NewComment.Content" class="form-label fw-semibold"></label>
+                        <textarea asp-for="NewComment.Content" class="form-control input-theme" rows="3" maxlength="1000" placeholder="Yorumunuzu yazın..."></textarea>
+                        <span asp-validation-for="NewComment.Content" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-theme-primary">
+                        <i class="far fa-paper-plane me-1"></i> Yorum Gönder
+                    </button>
+                </form>
+
+                @if (Model.Comments.Any())
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var comment in Model.Comments)
+                        {
+                            <div class="comment-item rounded-3 p-3">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <span class="fw-semibold theme-heading">
+                                            <i class="fas fa-user-secret me-1 text-danger"></i>@comment.AuthorName
+                                        </span>
+                                        <span class="text-muted-custom small">
+                                            <i class="far fa-clock me-1"></i>@comment.CreatedAt.ToLocalTime().ToString("dd MMMM yyyy HH:mm")
+                                        </span>
+                                    </div>
+
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <form asp-controller="Admin" asp-action="DeleteComment" method="post" class="m-0">
+                                            <input type="hidden" name="id" value="@comment.Id" />
+                                            <input type="hidden" name="newsId" value="@Model.News.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Yorumu Sil">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                                <p class="mb-0" style="white-space: pre-line; word-break: break-word;">@comment.Content</p>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted-custom text-center py-3 mb-0">
+                        <i class="far fa-comment-dots me-1"></i> Henüz yorum yapılmamış. İlk yorumu siz yazın!
+                    </p>
+                }
+            </div>
+        </section>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

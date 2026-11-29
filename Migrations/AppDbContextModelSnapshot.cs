@@ -40,6 +40,40 @@ namespace SonGun.Migrations
                     b.ToTable("Kategoriler", (string)null);
                 });
 
+            modelBuilder.Entity("SonGun.Models.Comment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("Id");
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("YazarAdi");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Icerik");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("OlusturulmaTarihi");
+
+                    b.Property<int>("NewsId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("HaberId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NewsId");
+
+                    b.ToTable("Yorumlar", (string)null);
+                });
+
             modelBuilder.Entity("SonGun.Models.News", b =>
                 {
                     b.Property<int>("Id")
@@ -83,6 +117,17 @@ namespace SonGun.Migrations
                     b.ToTable("Haberler", (string)null);
                 });
 
+            modelBuilder.Entity("SonGun.Models.Comment", b =>
+                {
+                    b.HasOne("SonGun.Models.News", "News")
+                        .WithMany("Comments")
+                        .HasForeignKey("NewsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("News");
+                });
+
             modelBuilder.Entity("SonGun.Models.News", b =>
                 {
                     b.HasOne("SonGun.Models.Category", "Category")
@@ -97,6 +142,11 @@ namespace SonGun.Migrations
             modelBuilder.Entity("SonGun.Models.Category", b =>
                 {
                     b.Navigation("News");
+                });
+
+            modelBuilder.Entity("SonGun.Models.News", b =>
+                {
+                    b.Navigation("Comments");
                 });
 #pragma warning restore 612, 618
         }

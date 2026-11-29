@@ -11,6 +11,7 @@ public class AppDbContext : DbContext
 
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<News> News => Set<News>();
+    public DbSet<Comment> Comments => Set<Comment>();
 
     // Configures entity-to-table mappings, column names, and relational constraints using Fluent API
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -41,6 +42,22 @@ public class AppDbContext : DbContext
                 .WithMany(c => c.News)
                 .HasForeignKey(n => n.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Comment>(entity =>
+        {
+            entity.ToTable("Yorumlar");
+            entity.Property(c => c.Id).HasColumnName("Id");
+            entity.Property(c => c.NewsId).HasColumnName("HaberId");
+            entity.Property(c => c.AuthorName).HasColumnName("YazarAdi").HasMaxLength(60).IsRequired();
+            entity.Property(c => c.Content).HasColumnName("Icerik").HasMaxLength(1000).IsRequired();
+            entity.Property(c => c.CreatedAt).HasColumnName("OlusturulmaTarihi");
+
+            // Configures one-to-many relationship and cascades deletion when parent article is deleted
+            entity.HasOne(c => c.News)
+                .WithMany(n => n.Comments)
+                .HasForeignKey(c => c.NewsId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
