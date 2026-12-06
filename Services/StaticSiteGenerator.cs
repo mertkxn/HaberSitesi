@@ -415,11 +415,11 @@ public static class StaticSiteGenerator
         <section id="comments" class="mt-4">
             <div class="card card-theme shadow-sm rounded-3 p-4 p-md-5">
                 <h2 class="h4 fw-bold theme-heading mb-4">
-                    <i class="far fa-comments me-2 text-danger"></i>Yorumlar ({{news.Comments.Count}})
+                    <i class="far fa-comments me-2 text-danger"></i>Yorumlar ({{news.Comments.Count(c => c.IsApproved)}})
                 </h2>
 """);
 
-        var comments = news.Comments.OrderByDescending(c => c.CreatedAt).ToList();
+        var comments = news.Comments.Where(c => c.IsApproved).OrderByDescending(c => c.CreatedAt).ToList();
         if (comments.Count > 0)
         {
             sb.Append("""

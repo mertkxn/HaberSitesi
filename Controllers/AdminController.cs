@@ -26,6 +26,8 @@ public class AdminController : Controller
             .OrderByDescending(n => n.CreatedAt)
             .ToListAsync();
 
+        ViewBag.PendingCommentCount = await _context.Comments.CountAsync(c => !c.IsApproved);
+
         return View(newsList);
     }
 
@@ -156,9 +158,77 @@ public class AdminController : Controller
     }
 
     [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Comments(string? status = null)
+    {
+        var normalizedStatus = status?.Trim().ToLowerInvariant() switch
+        {
+            "pending" => "pending",
+            "approved" => "approved",
+            _ => "all"
+        };
+
+        ViewBag.StatusFilter = normalizedStatus;
+        ViewBag.PendingCount = await _context.Comments.CountAsync(c => !c.IsApproved);
+        ViewBag.ApprovedCount = await _context.Comments.CountAsync(c => c.IsApproved);
+        ViewBag.TotalCount = (int)ViewBag.PendingCount + (int)ViewBag.ApprovedCount;
+
+        var query = _context.Comments
+            .Include(c => c.News)
+            .AsNoTracking();
+
+        query = normalizedStatus switch
+        {
+            "pending" => query.Where(c => !c.IsApproved),
+            "approved" => query.Where(c => c.IsApproved),
+            _ => query
+        };
+
+        var comments = await query
+            .OrderBy(c => c.IsApproved)
+            .ThenByDescending(c => c.CreatedAt)
+            .ToListAsync();
+
+        return View(comments);
+    }
+
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteComment(int id, int newsId)
+    public async Task<IActionResult> ApproveComment(int id, string? status = null)
+    {
+        var comment = await _context.Comments.FindAsync(id);
+        if (comment != null && !comment.IsApproved)
+        {
+            comment.IsApproved = true;
+            await _context.SaveChangesAsync();
+            SqlExporter.ExportToSql(_context, "database.sql");
+            TempData["CommentActionSuccess"] = "Yorum onaylandı ve yayınlandı.";
+        }
+
+        return RedirectToAction(nameof(Comments), new { status });
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UnapproveComment(int id, string? status = null)
+    {
+        var comment = await _context.Comments.FindAsync(id);
+        if (comment != null && comment.IsApproved)
+        {
+            comment.IsApproved = false;
+            await _context.SaveChangesAsync();
+            SqlExporter.ExportToSql(_context, "database.sql");
+            TempData["CommentActionSuccess"] = "Yorum yayından kaldırıldı.";
+        }
+
+        return RedirectToAction(nameof(Comments), new { status });
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteComment(int id, int newsId, string? returnTo = null, string? status = null)
     {
         var comment = await _context.Comments.FindAsync(id);
         var redirectNewsId = comment?.NewsId ?? newsId;
@@ -169,6 +239,12 @@ public class AdminController : Controller
             _context.Comments.Remove(comment);
             await _context.SaveChangesAsync();
             SqlExporter.ExportToSql(_context, "database.sql");
+        }
+
+        if (string.Equals(returnTo, "Comments", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["CommentActionSuccess"] = "Yorum silindi.";
+            return RedirectToAction(nameof(Comments), new { status });
         }
 
         return RedirectToAction("Details", "Home", new { id = redirectNewsId }, "comments");

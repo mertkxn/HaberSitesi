@@ -52,6 +52,7 @@ public class AppDbContext : DbContext
             entity.Property(c => c.AuthorName).HasColumnName("YazarAdi").HasMaxLength(60).IsRequired();
             entity.Property(c => c.Content).HasColumnName("Icerik").HasMaxLength(1000).IsRequired();
             entity.Property(c => c.CreatedAt).HasColumnName("OlusturulmaTarihi");
+            entity.Property(c => c.IsApproved).HasColumnName("OnaylandiMi").HasDefaultValue(false);
 
             // Configures one-to-many relationship and cascades deletion when parent article is deleted
             entity.HasOne(c => c.News)

@@ -63,6 +63,12 @@ namespace SonGun.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("OlusturulmaTarihi");
 
+                    b.Property<bool>("IsApproved")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false)
+                        .HasColumnName("OnaylandiMi");
+
                     b.Property<int>("NewsId")
                         .HasColumnType("INTEGER")
                         .HasColumnName("HaberId");

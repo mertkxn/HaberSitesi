@@ -21,4 +21,7 @@ public class Comment
 
     [Display(Name = "Yorum Tarihi")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    [Display(Name = "Onaylandı mı?")]
+    public bool IsApproved { get; set; } = false;
 }

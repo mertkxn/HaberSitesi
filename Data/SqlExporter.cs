@@ -42,6 +42,7 @@ public static class SqlExporter
         sb.AppendLine("    YazarAdi VARCHAR(60) NOT NULL,");
         sb.AppendLine("    Icerik TEXT NOT NULL,");
         sb.AppendLine("    OlusturulmaTarihi DATETIME NOT NULL,");
+        sb.AppendLine("    OnaylandiMi INTEGER NOT NULL DEFAULT 0,");
         sb.AppendLine("    FOREIGN KEY (HaberId) REFERENCES Haberler(Id) ON DELETE CASCADE");
         sb.AppendLine(");");
         sb.AppendLine();
@@ -80,8 +81,9 @@ public static class SqlExporter
             var authorName = (comment.AuthorName ?? "Anonim").Replace("'", "''");
             var content = (comment.Content ?? "").Replace("'", "''");
             var date = comment.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss");
+            var isApproved = comment.IsApproved ? 1 : 0;
 
-            sb.AppendLine($"INSERT INTO Yorumlar (Id, HaberId, YazarAdi, Icerik, OlusturulmaTarihi) VALUES ({comment.Id}, {comment.NewsId}, '{authorName}', '{content}', '{date}');");
+            sb.AppendLine($"INSERT INTO Yorumlar (Id, HaberId, YazarAdi, Icerik, OlusturulmaTarihi, OnaylandiMi) VALUES ({comment.Id}, {comment.NewsId}, '{authorName}', '{content}', '{date}', {isApproved});");
         }
 
         File.WriteAllText(filePath, sb.ToString(), Encoding.UTF8);

@@ -2,13 +2,26 @@
 
 @{
     ViewData["Title"] = "Panel - Haber Yönetimi";
+    var pendingCommentCount = ViewBag.PendingCommentCount is int count ? count : 0;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4" data-aos="fade-down">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" data-aos="fade-down">
     <h2 class="theme-heading fw-bold m-0"><i class="fas fa-tasks me-2"></i>Haber Yönetimi</h2>
-    <a asp-action="Create" class="btn btn-theme-primary">
-        <i class="fas fa-plus me-1"></i> Yeni Haber Ekle
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Comments" class="btn btn-outline-warning">
+                <i class="fas fa-comments me-1"></i> Yorum Onayları
+                @if (pendingCommentCount > 0)
+                {
+                    <span class="badge bg-danger ms-1">@pendingCommentCount</span>
+                }
+            </a>
+        }
+        <a asp-action="Create" class="btn btn-theme-primary">
+            <i class="fas fa-plus me-1"></i> Yeni Haber Ekle
+        </a>
+    </div>
 </div>
 
 <div class="card card-theme shadow-sm border-0 rounded-3 overflow-hidden" data-aos="zoom-in">

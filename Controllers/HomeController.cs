@@ -81,7 +81,7 @@ public class HomeController : Controller
 
         var comments = await _context.Comments
             .AsNoTracking()
-            .Where(c => c.NewsId == id)
+            .Where(c => c.NewsId == id && c.IsApproved)
             .OrderByDescending(c => c.CreatedAt)
             .ToListAsync();
 
@@ -123,7 +123,7 @@ public class HomeController : Controller
         {
             var comments = await _context.Comments
                 .AsNoTracking()
-                .Where(c => c.NewsId == model.NewsId)
+                .Where(c => c.NewsId == model.NewsId && c.IsApproved)
                 .OrderByDescending(c => c.CreatedAt)
                 .ToListAsync();
 
@@ -146,15 +146,16 @@ public class HomeController : Controller
             NewsId = model.NewsId,
             AuthorName = authorName,
             Content = trimmedContent,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            IsApproved = false
         };
 
         _context.Comments.Add(comment);
         await _context.SaveChangesAsync();
         SqlExporter.ExportToSql(_context, "database.sql");
 
-        TempData["CommentSuccess"] = "Yorumunuz başarıyla eklendi.";
-        return RedirectToAction(nameof(Details), new { id = model.NewsId }, "comments");
+        TempData["CommentSuccess"] = "Yorumunuz alındı. Yönetici onayından sonra yayınlanacaktır.";
+        return RedirectToAction(nameof(Details), null, new { id = model.NewsId }, "comments");
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

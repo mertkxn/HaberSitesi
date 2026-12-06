@@ -43,6 +43,12 @@
                             <li class="nav-item">
                                 <a class="nav-link" asp-area="" asp-controller="Admin" asp-action="Index"><i class="fas fa-cogs me-1"></i> Yönetim Paneli</a>
                             </li>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-area="" asp-controller="Admin" asp-action="Comments"><i class="fas fa-comments me-1"></i> Yorum Onayları</a>
+                                </li>
+                            }
                         }
                     </ul>
                     <ul class="navbar-nav">
