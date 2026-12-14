@@ -1,0 +1,12 @@
+.git
+.gitignore
+.env
+bin/
+obj/
+docs/
+*.db
+*.db-shm
+*.db-wal
+*.user
+.vs/
+.vscode/

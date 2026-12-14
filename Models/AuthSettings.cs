@@ -6,6 +6,8 @@ public class AuthSettings
 
     public string AdminUsername { get; set; } = string.Empty;
     public string AdminPassword { get; set; } = string.Empty;
+    public string AdminEmail { get; set; } = string.Empty;
     public string EditorUsername { get; set; } = string.Empty;
     public string EditorPassword { get; set; } = string.Empty;
+    public string EditorEmail { get; set; } = string.Empty;
 }

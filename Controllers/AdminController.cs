@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SonGun.Data;
 using SonGun.Models;
 using SonGun.Models.ViewModels;
+using SonGun.Services;
 
 namespace SonGun.Controllers;
 
@@ -12,10 +14,17 @@ namespace SonGun.Controllers;
 public class AdminController : Controller
 {
     private readonly AppDbContext _context;
+    private readonly IEmailNotificationService _emailNotifications;
+    private readonly AuthSettings _authSettings;
 
-    public AdminController(AppDbContext context)
+    public AdminController(
+        AppDbContext context,
+        IEmailNotificationService emailNotifications,
+        IOptions<AuthSettings> authSettings)
     {
         _context = context;
+        _emailNotifications = emailNotifications;
+        _authSettings = authSettings.Value;
     }
 
     public async Task<IActionResult> Index()
@@ -60,6 +69,18 @@ public class AdminController : Controller
             _context.News.Add(news);
             await _context.SaveChangesAsync();
             SqlExporter.ExportToSql(_context, "database.sql");
+
+            if (User.IsInRole("Editor"))
+            {
+                _emailNotifications.QueueEditorContentAlert(
+                    _authSettings.AdminEmail,
+                    User.Identity?.Name ?? "Editor",
+                    "Yeni Haber Eklendi",
+                    news.Title,
+                    news.Id,
+                    DateTime.UtcNow);
+            }
+
             return RedirectToAction(nameof(Index));
         }
 
@@ -115,6 +136,18 @@ public class AdminController : Controller
 
             await _context.SaveChangesAsync();
             SqlExporter.ExportToSql(_context, "database.sql");
+
+            if (User.IsInRole("Editor"))
+            {
+                _emailNotifications.QueueEditorContentAlert(
+                    _authSettings.AdminEmail,
+                    User.Identity?.Name ?? "Editor",
+                    "Haber Düzenlendi",
+                    existingNews.Title,
+                    existingNews.Id,
+                    DateTime.UtcNow);
+            }
+
             return RedirectToAction(nameof(Index));
         }
 

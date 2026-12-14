@@ -45,9 +45,28 @@ builder.Services.Configure<AuthSettings>(options =>
 {
     options.AdminUsername = GetEnvOrConfig("ADMIN_USERNAME", "admin");
     options.AdminPassword = GetEnvOrConfig("ADMIN_PASSWORD", "12345");
+    options.AdminEmail = GetEnvOrConfig("ADMIN_EMAIL", "admin@songun.local");
     options.EditorUsername = GetEnvOrConfig("EDITOR_USERNAME", "editor");
     options.EditorPassword = GetEnvOrConfig("EDITOR_PASSWORD", "12345");
+    options.EditorEmail = GetEnvOrConfig("EDITOR_EMAIL", "editor@songun.local");
 });
+
+// Binds SMTP and notification settings to strongly-typed EmailSettings
+builder.Services.Configure<EmailSettings>(options =>
+{
+    options.Enabled = bool.TryParse(GetEnvOrConfig("EMAIL_ENABLED", "true"), out var enabled) ? enabled : true;
+    options.SmtpHost = GetEnvOrConfig("SMTP_HOST", string.Empty);
+    options.SmtpPort = int.TryParse(GetEnvOrConfig("SMTP_PORT", "1025"), out var port) ? port : 1025;
+    options.SmtpUsername = GetEnvOrConfig("SMTP_USERNAME", string.Empty);
+    options.SmtpPassword = GetEnvOrConfig("SMTP_PASSWORD", string.Empty);
+    options.UseSsl = bool.TryParse(GetEnvOrConfig("SMTP_USE_SSL", "false"), out var useSsl) ? useSsl : false;
+    options.FromAddress = GetEnvOrConfig("SMTP_FROM_ADDRESS", "noreply@songun.local");
+    options.FromName = GetEnvOrConfig("SMTP_FROM_NAME", "SON GUN Haber");
+});
+
+builder.Services.AddSingleton<EmailNotificationService>();
+builder.Services.AddSingleton<IEmailNotificationService>(sp => sp.GetRequiredService<EmailNotificationService>());
+builder.Services.AddHostedService<EmailBackgroundWorker>();
 
 builder.Services.AddControllersWithViews();
 

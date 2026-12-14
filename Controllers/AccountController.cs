@@ -8,17 +8,23 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using SonGun.Models;
 using SonGun.Models.ViewModels;
+using SonGun.Services;
 
 namespace SonGun.Controllers;
 
 public class AccountController : Controller
 {
     private readonly AuthSettings _authSettings;
+    private readonly IEmailNotificationService _emailNotifications;
     private readonly ILogger<AccountController> _logger;
 
-    public AccountController(IOptions<AuthSettings> authSettings, ILogger<AccountController> logger)
+    public AccountController(
+        IOptions<AuthSettings> authSettings,
+        IEmailNotificationService emailNotifications,
+        ILogger<AccountController> logger)
     {
         _authSettings = authSettings.Value;
+        _emailNotifications = emailNotifications;
         _logger = logger;
     }
 
@@ -80,6 +86,17 @@ public class AccountController : Controller
                 CookieAuthenticationDefaults.AuthenticationScheme,
                 new ClaimsPrincipal(claimsIdentity),
                 authProperties);
+
+            var recipientEmail = role == "Admin" ? _authSettings.AdminEmail : _authSettings.EditorEmail;
+            var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
+            var userAgent = Request.Headers.UserAgent.ToString();
+            _emailNotifications.QueueLoginAlert(
+                recipientEmail,
+                model.Username.Trim(),
+                role,
+                ipAddress,
+                userAgent,
+                DateTime.UtcNow);
 
             _logger.LogInformation("Kullanıcı {Username} ({Role}) başarıyla giriş yaptı.", model.Username, role);
             return RedirectToLocal(model.ReturnUrl);
